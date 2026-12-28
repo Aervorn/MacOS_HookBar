@@ -4,14 +4,26 @@
     <title>HookBar</title>
     <link>https://github.com/Aervorn/MacOS_HookBar</link>
     <item>
-      <title>HookBar 0.2.1</title>
-      <pubDate>Fri, 27 Nov 2026 10:43:31 +0000</pubDate>
-      <sparkle:version>3</sparkle:version>
-      <sparkle:shortVersionString>0.2.1</sparkle:shortVersionString>
+      <title>HookBar 0.2.2</title>
+      <pubDate>Mon, 28 Dec 2026 20:36:25 +0000</pubDate>
+      <sparkle:version>4</sparkle:version>
+      <sparkle:shortVersionString>0.2.2</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<ul><li>Fix: the <b>Settings</b> and <b>About</b> windows could sometimes open behind other apps.</li></ul>]]></description>
-      <description xml:lang="fr"><![CDATA[<ul><li>Correction : les fenêtres <b>Réglages</b> et <b>À propos</b> pouvaient parfois s'ouvrir derrière les autres applications.</li></ul>]]></description>
-      <enclosure url="https://github.com/Aervorn/MacOS_HookBar/releases/download/v0.2.1/HookBar-0.2.1.dmg" type="application/octet-stream" sparkle:edSignature="wgi6DJs00NM/sI3VUrMiEBoitrYrTDYgr3pDEZh7UW+uzZDm5KBsg9TxsvT8oPQj63NwYkMdHVyrDgmZjoLIDw==" length="3428565" />
+      <description><![CDATA[<ul><li><b>Complete catch-up</b>: after being offline, HookBar fetches every missed message, with no more limit of 100 per channel, and tries again if it fails.</li>
+<li>Fix: messages could be lost if a new one arrived during the catch-up, and old messages imported when you started following a channel.</li>
+<li>Fix: the unread count still included messages from channels deleted while HookBar was offline.</li>
+<li>Fix: the <b>Settings</b> window could look inactive, with switches shown in gray even when on.</li>
+<li>The bell is slashed when the bot token is missing, and HookBar reads the keychain again on wake or with <b>Refresh</b>.</li>
+<li>Discord's system messages (member joined, message pinned…) are ignored, and messages deleted in bulk disappear.</li>
+<li>Fix: summary banners stayed after the channel was read, and channel icons were missing after an offline launch.</li></ul>]]></description>
+      <description xml:lang="fr"><![CDATA[<ul><li><b>Rattrapage complet</b> : après une coupure, HookBar récupère tous les messages manqués, sans limite de 100 par salon, et réessaie en cas d'échec.</li>
+<li>Correction : des messages pouvaient être perdus si un nouveau message arrivait pendant le rattrapage, et d'anciens messages importés en commençant à suivre un salon.</li>
+<li>Correction : le compteur incluait encore les messages de salons supprimés pendant une coupure.</li>
+<li>Correction : la fenêtre <b>Réglages</b> pouvait s'afficher comme inactive, avec des interrupteurs gris même activés.</li>
+<li>La cloche est barrée quand le jeton du bot manque, et HookBar relit le trousseau à la sortie de veille ou avec <b>Actualiser</b>.</li>
+<li>Les messages de service de Discord (arrivée d'un membre, message épinglé…) sont ignorés, et les messages purgés en bloc disparaissent.</li>
+<li>Correction : les bannières récapitulatives restaient affichées une fois le salon lu, et les icônes de salons manquaient après un lancement hors ligne.</li></ul>]]></description>
+      <enclosure url="https://github.com/Aervorn/MacOS_HookBar/releases/download/v0.2.2/HookBar-0.2.2.dmg" type="application/octet-stream" sparkle:edSignature="hSh0QgkzlCJnHnVOev0tW3Gi67PoG4cENOPLTtABQFU1Yx5LRQTdw9v6vKH3uhB0t6nZL9c0uHedZ9GZPHcyDw==" length="3468217" />
     </item>
   </channel>
 </rss>
