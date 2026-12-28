@@ -188,7 +188,7 @@ Ou `xcodegen generate`, puis ouvre `HookBar.xcodeproj`, choisis le schéma **Hoo
 ```
 HookBar/
 ├── HookBarApp.swift        point d'entrée, barre de menus, fenêtres
-├── Core/                   logique sans interface (testée) : modèles Discord, icônes, identifiants
+├── Core/                   logique sans interface (testée) : modèles Discord, rattrapage, icônes, identifiants
 ├── Services/               Gateway et REST Discord, état central, icônes, notifications, trousseau, préférences, mises à jour
 ├── Views/                  interface SwiftUI (fenêtre, réglages, choix d'icône, À propos)
 ├── Localizable.xcstrings   textes en français et en anglais
