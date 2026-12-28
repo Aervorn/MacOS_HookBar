@@ -145,7 +145,12 @@ final class AppPreferences {
         let url = Bundle.main.bundleURL
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, _ in
+        NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+            // Nouvelle instance pas lancée : on garde celle-ci
+            if let error {
+                NSLog("HookBar: relance impossible : \(error)")
+                return
+            }
             DispatchQueue.main.async { NSApp.terminate(nil) }
         }
     }

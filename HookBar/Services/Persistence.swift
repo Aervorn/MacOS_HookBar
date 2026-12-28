@@ -43,15 +43,22 @@ enum Persistence {
     }
 
     static func load() -> PersistedState {
-        guard let data = try? Data(contentsOf: stateURL),
-              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else {
+        guard let data = try? Data(contentsOf: stateURL) else { return PersistedState() }
+        do {
+            return try JSONDecoder().decode(PersistedState.self, from: data)
+        } catch {
+            // Fichier illisible : on en garde une copie, le prochain enregistrement va l'écraser
+            NSLog("HookBar: state.json illisible, copié dans state-illisible.json : \(error)")
+            try? data.write(to: folder.appendingPathComponent("state-illisible.json"), options: .atomic)
             return PersistedState()
         }
-        return state
     }
 
     static func save(_ state: PersistedState) {
-        guard let data = try? JSONEncoder().encode(state) else { return }
-        try? data.write(to: stateURL, options: .atomic)
+        do {
+            try JSONEncoder().encode(state).write(to: stateURL, options: .atomic)
+        } catch {
+            NSLog("HookBar: enregistrement impossible : \(error)")
+        }
     }
 }

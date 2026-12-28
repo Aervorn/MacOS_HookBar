@@ -34,11 +34,14 @@ final class NotificationManager: NSObject, UNUserNotificationCenterDelegate {
         content.body = String(localized: "\(count) nouveaux messages")
         content.sound = .default
         content.threadIdentifier = channelId
-        center.add(UNNotificationRequest(identifier: "summary-\(channelId)-\(UUID().uuidString)", content: content, trigger: nil))
+        center.add(UNNotificationRequest(identifier: Self.summaryId(channelId), content: content, trigger: nil))
     }
 
-    func remove(messageIds: [String]) {
-        center.removeDeliveredNotifications(withIdentifiers: messageIds)
+    private static func summaryId(_ channelId: String) -> String { "summary-\(channelId)" }
+
+    /// Retire les bannières de ces messages, et les récapitulatifs de ces salons.
+    func remove(messageIds: [String], summariesOf channelIds: [String] = []) {
+        center.removeDeliveredNotifications(withIdentifiers: messageIds + channelIds.map { Self.summaryId($0) })
     }
 
     // L'app est toujours « au premier plan » pour macOS (barre de menus) : afficher quand même la bannière.

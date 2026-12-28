@@ -27,7 +27,8 @@ final class IconStore {
     @ObservationIgnored private var references: [String] = []
     @ObservationIgnored private var matchCache: [String: IconMatcher.Match] = [:]
     @ObservationIgnored private var loading: Set<String> = []
-    @ObservationIgnored private var failed: Set<String> = []
+    /// Observé : les vues redemandent leur icône quand un échec est effacé.
+    private var failed: Set<String> = []
 
     private var indexURL: URL { Persistence.iconsFolder.appendingPathComponent("index.json") }
 
@@ -37,6 +38,18 @@ final class IconStore {
         guard !started else { return }
         started = true
         if let data = try? Data(contentsOf: indexURL) { apply(indexData: data) }
+        refreshIndexIfNeeded()
+    }
+
+    /// Nouvel essai après un retour du réseau (app lancée hors ligne, par exemple).
+    func retryFailed() {
+        guard started else { return }
+        if !failed.isEmpty { failed = [] }
+        refreshIndexIfNeeded()
+    }
+
+    /// Télécharge le catalogue s'il manque ou s'il est trop ancien.
+    private func refreshIndexIfNeeded() {
         let modified = (try? indexURL.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
         if entries.isEmpty || modified.map({ Date().timeIntervalSince($0) > Self.indexMaxAge }) ?? true {
             Task { await refreshIndex() }
@@ -78,7 +91,7 @@ final class IconStore {
     /// Image d'une icône selfh.st ; la télécharge si besoin (la vue se met à jour à l'arrivée).
     func image(_ reference: String) -> NSImage? {
         if let image = images[reference] { return image }
-        guard !loading.contains(reference), !failed.contains(reference) else { return nil }
+        guard !failed.contains(reference), !loading.contains(reference) else { return nil }
         loading.insert(reference)
         Task { await load(reference) }
         return nil

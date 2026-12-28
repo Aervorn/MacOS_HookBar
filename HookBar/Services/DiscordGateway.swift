@@ -17,7 +17,7 @@ final class DiscordGateway {
         case channelDelete(String)
         case messageCreate(MessagePayload)
         case messageUpdate(MessagePayload)
-        case messageDelete(DeletedMessagePayload)
+        case messagesDelete([String])
     }
 
     enum State: Equatable {
@@ -179,7 +179,8 @@ final class DiscordGateway {
         case "GUILD_CREATE", "GUILD_UPDATE":
             if let guild = decode(GuildPayload.self) { onEvent?(.guildCreate(guild)) }
         case "GUILD_DELETE":
-            if let guild = decode(GuildPayload.self) { onEvent?(.guildDelete(guild.id)) }
+            // `unavailable` : panne chez Discord, le bot est toujours sur le serveur
+            if let guild = decode(GuildPayload.self), guild.unavailable != true { onEvent?(.guildDelete(guild.id)) }
         case "CHANNEL_CREATE", "CHANNEL_UPDATE":
             if let channel = decode(ChannelPayload.self) { onEvent?(.channelUpsert(channel)) }
         case "CHANNEL_DELETE":
@@ -189,7 +190,9 @@ final class DiscordGateway {
         case "MESSAGE_UPDATE":
             if let message = decode(MessagePayload.self) { onEvent?(.messageUpdate(message)) }
         case "MESSAGE_DELETE":
-            if let message = decode(DeletedMessagePayload.self) { onEvent?(.messageDelete(message)) }
+            if let message = decode(DeletedMessagePayload.self) { onEvent?(.messagesDelete([message.id])) }
+        case "MESSAGE_DELETE_BULK":
+            if let deleted = decode(BulkDeletedMessagesPayload.self) { onEvent?(.messagesDelete(deleted.ids)) }
         default:
             break
         }

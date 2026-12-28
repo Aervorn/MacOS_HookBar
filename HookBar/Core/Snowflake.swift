@@ -16,6 +16,12 @@ enum Snowflake {
         return Date(timeIntervalSince1970: TimeInterval(milliseconds) / 1000)
     }
 
+    /// Plus petit identifiant possible à cette date : sert de point de départ « à partir de maintenant ».
+    static func id(at date: Date) -> String {
+        let milliseconds = UInt64(max(0, date.timeIntervalSince1970 * 1000))
+        return String((milliseconds > discordEpoch ? milliseconds - discordEpoch : 0) << 22)
+    }
+
     /// Vrai si `a` est plus récent que `b`.
     static func isNewer(_ a: String, than b: String?) -> Bool {
         guard let b else { return true }

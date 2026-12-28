@@ -69,7 +69,7 @@ struct StoredMessage: Codable, Identifiable, Hashable, Sendable {
             return firstLine
         }
         if let author = embeds.lazy.compactMap(\.authorName).first { return author }
-        return attachments.first?.filename ?? ""
+        return attachments.first?.filename ?? authorName
     }
 
     /// Aperçu sous le titre.
@@ -130,8 +130,12 @@ struct UserPayload: Decodable {
 }
 
 struct ReadyPayload: Decodable {
+    struct GuildReference: Decodable { let id: String }
+
     let sessionId: String
     let user: UserPayload
+    /// Tous les serveurs du bot (leur contenu arrive ensuite, dans GUILD_CREATE).
+    let guilds: [GuildReference]?
 }
 
 struct ChannelPayload: Decodable {
@@ -160,6 +164,29 @@ struct GuildPayload: Decodable {
 struct DeletedMessagePayload: Decodable {
     let id: String
     let channelId: String
+}
+
+/// Suppression de plusieurs messages d'un coup (purge d'un salon).
+struct BulkDeletedMessagesPayload: Decodable {
+    let ids: [String]
+}
+
+/// Liste dont les éléments illisibles sont ignorés, au lieu de faire échouer toute la lecture.
+struct LossyList<Element: Decodable>: Decodable {
+    private struct Item: Decodable {
+        let value: Element?
+        init(from decoder: Decoder) throws { value = try? Element(from: decoder) }
+    }
+
+    let elements: [Element]
+    /// Nombre d'éléments reçus, illisibles compris.
+    let receivedCount: Int
+
+    init(from decoder: Decoder) throws {
+        let items = try decoder.singleValueContainer().decode([Item].self)
+        elements = items.compactMap(\.value)
+        receivedCount = items.count
+    }
 }
 
 struct EmbedPayload: Decodable {
@@ -204,6 +231,11 @@ struct MessagePayload: Decodable {
     let embeds: [EmbedPayload]?
     let attachments: [AttachmentPayload]?
     let webhookId: String?
+    let type: Int?
+
+    /// Message de service de Discord (arrivée d'un membre, message épinglé, boost…), sans texte à afficher.
+    /// Vrais messages : normal (0), réponse (19), commandes de bot (20 et 23), AutoMod (24).
+    var isSystem: Bool { type.map { ![0, 19, 20, 23, 24].contains($0) } ?? false }
 
     func stored(guildId fallback: String?) -> StoredMessage {
         StoredMessage(

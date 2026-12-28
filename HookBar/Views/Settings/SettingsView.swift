@@ -61,7 +61,11 @@ struct SettingsView: View {
                             .font(.callout)
                             .foregroundStyle(.secondary)
                         Spacer()
-                        Button("Relancer") { preferences.relaunch() }
+                        Button("Relancer") {
+                            // La nouvelle instance lit le fichier avant que celle-ci ne soit quittée
+                            store.saveNow()
+                            preferences.relaunch()
+                        }
                     }
                 }
             }

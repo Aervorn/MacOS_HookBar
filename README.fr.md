@@ -40,7 +40,7 @@ La barre de menus indique combien de messages attendent. Un clic ouvre une fenê
 ## ✨ Fonctionnalités
 
 ### 🔔 Barre de menus
-- Une cloche avec le **nombre de messages non lus** ; une cloche barrée quand Discord est injoignable.
+- Une cloche avec le **nombre de messages non lus** ; une cloche barrée quand Discord est injoignable ou que le jeton du bot manque.
 - Le nombre de non-lus s'affiche **en couleur** : choisis la tienne, ou désactive-la dans **Réglages › Apparence**.
 - Pas d'icône dans le Dock ni dans ⌘⇥ : HookBar vit uniquement dans la barre de menus.
 
@@ -66,7 +66,7 @@ La barre de menus indique combien de messages attendent. Un clic ouvre une fenê
 
 ### 🔄 Fiable
 - Connexion en temps réel (Gateway de Discord), avec reconnexion automatique après une coupure réseau ou à la sortie de veille du Mac. Une perte de réseau est signalée aussitôt, et la connexion reprend dès son retour.
-- **Rien n'est perdu** : à la reconnexion, HookBar récupère les messages postés pendant la coupure (jusqu'à 100 par salon).
+- **Rien n'est perdu** : à la reconnexion, HookBar récupère tous les messages postés pendant la coupure.
 - Les nouveaux salons de ton serveur sont suivis automatiquement (désactivable).
 
 ### ⚙️ Et aussi
@@ -150,6 +150,15 @@ HookBar ne collecte rien et n'envoie rien sur toi : pas de compte, pas de statis
 HookBar se met à jour toute seule : elle cherche une nouvelle version une fois par jour et propose de l'installer, avec ses notes de version (ou **⚙ › Rechercher les mises à jour…** dans la fenêtre). Les mises à jour sont signées, et HookBar refuse tout fichier qui n'a pas été signé par l'auteur. La recherche automatique se désactive dans **Réglages › Mises à jour**. Les messages non lus, les réglages et le jeton sont conservés.
 
 ## 📝 Historique des versions
+
+### 0.2.2
+- **Rattrapage complet** : après une coupure, HookBar récupère tous les messages manqués, sans limite de 100 par salon, et réessaie en cas d'échec.
+- Correction : des messages pouvaient être perdus si un nouveau message arrivait pendant le rattrapage, et d'anciens messages importés en commençant à suivre un salon.
+- Correction : le compteur incluait encore les messages de salons supprimés pendant une coupure.
+- Correction : la fenêtre **Réglages** pouvait s'afficher comme inactive, avec des interrupteurs gris même activés.
+- La cloche est barrée quand le jeton du bot manque, et HookBar relit le trousseau à la sortie de veille ou avec **Actualiser**.
+- Les messages de service de Discord (arrivée d'un membre, message épinglé…) sont ignorés, et les messages purgés en bloc disparaissent.
+- Correction : les bannières récapitulatives restaient affichées une fois le salon lu, et les icônes de salons manquaient après un lancement hors ligne.
 
 ### 0.2.1
 - Correction : les fenêtres **Réglages** et **À propos** pouvaient parfois s'ouvrir derrière les autres applications.

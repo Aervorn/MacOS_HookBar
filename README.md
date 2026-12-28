@@ -40,7 +40,7 @@ The menu bar shows how many messages are waiting. A click opens a window inspire
 ## ✨ Features
 
 ### 🔔 Menu bar
-- A bell with the **number of unread messages**; a slashed bell when Discord can't be reached.
+- A bell with the **number of unread messages**; a slashed bell when Discord can't be reached or the bot token is missing.
 - The unread count is shown **in color**: pick your own, or turn it off in **Settings › Appearance**.
 - No Dock icon and nothing in ⌘⇥: HookBar only lives in the menu bar.
 
@@ -66,7 +66,7 @@ The menu bar shows how many messages are waiting. A click opens a window inspire
 
 ### 🔄 Reliable
 - Real-time connection (Discord Gateway), with automatic reconnection after a network loss or when the Mac wakes up. A network loss shows up right away, and the connection resumes as soon as the network is back.
-- **Nothing is lost**: when it reconnects, HookBar fetches the messages posted while it was offline (up to 100 per channel).
+- **Nothing is lost**: when it reconnects, HookBar fetches all the messages posted while it was offline.
 - New channels on your server are followed automatically (can be turned off).
 
 ### ⚙️ And also
@@ -150,6 +150,15 @@ HookBar collects nothing and sends nothing about you: no account, no analytics, 
 HookBar updates itself: it checks for a new version once a day and offers to install it, with its release notes (or use **⚙ › Check for Updates…** in the window). Updates are signed, and HookBar refuses any file that wasn't signed by the author. Automatic checking can be turned off in **Settings › Updates**. Your unread messages, settings and token are kept.
 
 ## 📝 Changelog
+
+### 0.2.2
+- **Complete catch-up**: after being offline, HookBar fetches every missed message, with no more limit of 100 per channel, and tries again if it fails.
+- Fix: messages could be lost if a new one arrived during the catch-up, and old messages imported when you started following a channel.
+- Fix: the unread count still included messages from channels deleted while HookBar was offline.
+- Fix: the **Settings** window could look inactive, with switches shown in gray even when on.
+- The bell is slashed when the bot token is missing, and HookBar reads the keychain again on wake or with **Refresh**.
+- Discord's system messages (member joined, message pinned…) are ignored, and messages deleted in bulk disappear.
+- Fix: summary banners stayed after the channel was read, and channel icons were missing after an offline launch.
 
 ### 0.2.1
 - Fix: the **Settings** and **About** windows could sometimes open behind other apps.

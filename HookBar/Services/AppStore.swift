@@ -24,17 +24,17 @@ final class AppStore {
     /// jusqu'à sa fermeture (pour ne pas faire disparaître un message qu'on vient de déplier).
     private(set) var recentlyRead: [StoredMessage] = []
 
-    @ObservationIgnored private var lastSeen: [String: String] = [:]
-    /// Point de reprise de chaque salon au moment de la (re)connexion : les messages reçus en direct
-    /// juste après ne doivent pas faire sauter ceux manqués pendant la coupure.
-    @ObservationIgnored private var resumePoints: [String: String] = [:]
+    /// Position de lecture de chaque salon, et rattrapages en cours.
+    @ObservationIgnored private var cursors = CatchUpCursors()
     /// Messages déjà traités pendant cette session (évite les doublons entre direct et rattrapage).
     @ObservationIgnored private var seenIds: Set<String> = []
     @ObservationIgnored private var botId: String?
-    @ObservationIgnored private var token: String?
+    private var token: String?
     @ObservationIgnored private let gateway = DiscordGateway()
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     @ObservationIgnored private var catchUpTask: Task<Void, Never>?
+    /// Rattrapages incomplets de suite : espace les nouveaux essais.
+    @ObservationIgnored private var catchUpFailures = 0
     @ObservationIgnored private var started = false
     @ObservationIgnored private let preferences: AppPreferences
 
@@ -52,8 +52,11 @@ final class AppStore {
         guilds = state.guilds
         channels = Dictionary(state.channels.map { ($0.id, $0) }, uniquingKeysWith: { _, new in new })
         prefs = state.prefs
-        lastSeen = state.lastSeen
-        unread = state.unread.sorted { Snowflake.value($0.id) > Snowflake.value($1.id) }
+        cursors = CatchUpCursors(positions: state.lastSeen)
+        // Un message dont le salon n'existe plus serait compté sans pouvoir être affiché
+        unread = state.unread
+            .filter { channels[$0.channelId] != nil }
+            .sorted { Snowflake.value($0.id) > Snowflake.value($1.id) }
         botName = state.botName
 
         gateway.onState = { [weak self] state in self?.gatewayStateChanged(state) }
@@ -63,13 +66,26 @@ final class AppStore {
         NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            MainActor.assumeIsolated { self?.gateway.reconnectNow() }
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                if self.hasToken { self.gateway.reconnectNow() } else { self.connectWithSavedToken() }
+            }
+        }
+        // L'enregistrement est différé d'une demi-seconde : ne pas perdre le dernier en quittant.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: nil
+        ) { [weak self] _ in
+            MainActor.assumeIsolated { self?.saveNow() }
         }
 
+        connectWithSavedToken()
+    }
+
+    /// Lit le jeton dans le trousseau et se connecte. Le trousseau peut refuser l'accès au lancement
+    /// (session à peine ouverte, autorisation refusée) : Actualiser et la sortie de veille réessaient.
+    private func connectWithSavedToken() {
         token = Keychain.read(Keychain.Account.botToken)
-        if let token {
-            gateway.connect(token: token)
-        }
+        if let token { gateway.connect(token: token) }
     }
 
     var hasToken: Bool { token != nil }
@@ -90,7 +106,7 @@ final class AppStore {
     func refresh() {
         switch connection {
         case .connected: catchUp()
-        case .noToken: break
+        case .noToken: connectWithSavedToken()
         default:
             if let token { gateway.connect(token: token) }
         }
@@ -111,30 +127,42 @@ final class AppStore {
     private func handle(_ event: DiscordGateway.Event) {
         switch event {
         case .ready(let ready):
-            resumePoints = lastSeen
+            // Un rattrapage lancé avant la coupure ne couvre pas ce qui a suivi : on le refait.
+            catchUpTask?.cancel()
+            catchUpFailures = 0
+            cursors.connectionOpened(followed: Set(prefs.filter { $0.value.followed }.keys))
             botId = ready.user.id
             botName = ready.user.displayName
-            scheduleSave()
-
-        case .guildCreate(let payload):
-            guard payload.unavailable != true else { return }
-            let guild = Guild(id: payload.id, name: payload.name ?? payload.id, iconHash: payload.icon)
-            guilds.removeAll { $0.id == guild.id }
-            guilds.append(guild)
-            if let list = payload.channels {
-                // La liste reçue est complète : les salons absents ont été supprimés.
-                let received = Set(list.map(\.id))
-                for (id, channel) in channels where channel.guildId == guild.id && !received.contains(id) {
-                    channels[id] = nil
-                }
-                let firstRun = prefs.isEmpty
-                for item in list { upsert(item.channel(guildId: guild.id), firstRun: firstRun) }
+            // Serveurs que le bot a quittés pendant que l'app était fermée ou déconnectée
+            if let current = ready.guilds.map({ Set($0.map(\.id)) }) {
+                let known = Set(guilds.map(\.id)).union(channels.values.map(\.guildId))
+                for id in known.subtracting(current) { removeGuild(id) }
             }
             scheduleSave()
             scheduleCatchUp()
 
+        case .guildCreate(let payload):
+            guard payload.unavailable != true else { return }
+            let guild = Guild(id: payload.id, name: payload.name ?? payload.id, iconHash: payload.icon)
+            if let index = guilds.firstIndex(where: { $0.id == guild.id }) {
+                guilds[index] = guild
+            } else {
+                guilds.append(guild)
+            }
+            if let list = payload.channels {
+                // La liste reçue est complète : les salons absents ont été supprimés.
+                let received = Set(list.map(\.id))
+                for (id, channel) in channels where channel.guildId == guild.id && !received.contains(id) {
+                    removeChannel(id)
+                }
+                let firstRun = prefs.isEmpty
+                for item in list { upsert(item.channel(guildId: guild.id), firstRun: firstRun) }
+                scheduleCatchUp()
+            }
+            scheduleSave()
+
         case .guildDelete(let id):
-            guilds.removeAll { $0.id == id }
+            removeGuild(id)
             scheduleSave()
 
         case .channelUpsert(let payload):
@@ -143,27 +171,53 @@ final class AppStore {
             scheduleSave()
 
         case .channelDelete(let id):
-            channels[id] = nil
-            unread.removeAll { $0.channelId == id }
+            removeChannel(id)
             scheduleSave()
 
         case .messageCreate(let payload):
-            ingest(payload.stored(guildId: channels[payload.channelId]?.guildId), live: true)
+            ingest(payload, live: true)
 
         case .messageUpdate(let payload):
             if let index = unread.firstIndex(where: { $0.id == payload.id }) {
                 unread[index] = payload.update(unread[index])
                 scheduleSave()
+            } else if let index = recentlyRead.firstIndex(where: { $0.id == payload.id }) {
+                recentlyRead[index] = payload.update(recentlyRead[index])
             }
 
-        case .messageDelete(let payload):
-            unread.removeAll { $0.id == payload.id }
-            recentlyRead.removeAll { $0.id == payload.id }
+        case .messagesDelete(let ids):
+            let deleted = Set(ids)
+            unread.removeAll { deleted.contains($0.id) }
+            recentlyRead.removeAll { deleted.contains($0.id) }
+            NotificationManager.shared.remove(messageIds: ids)
             scheduleSave()
         }
     }
 
-    private func upsert(_ channel: Channel, firstRun: Bool) {
+    private func removeGuild(_ id: String) {
+        guilds.removeAll { $0.id == id }
+        for (channelId, channel) in channels where channel.guildId == id { removeChannel(channelId) }
+    }
+
+    /// Oublie un salon et ses messages, qui resteraient sinon comptés sans pouvoir être affichés.
+    /// Ses réglages sont gardés, au cas où le bot y retrouverait l'accès.
+    private func removeChannel(_ id: String) {
+        discardMessages(channelId: id)
+        channels[id] = nil
+        cursors.remove(id)
+    }
+
+    /// Retire les messages d'un salon et leurs bannières.
+    private func discardMessages(channelId: String) {
+        let ids = unread.filter { $0.channelId == channelId }.map(\.id)
+        unread.removeAll { $0.channelId == channelId }
+        recentlyRead.removeAll { $0.channelId == channelId }
+        NotificationManager.shared.remove(messageIds: ids, summariesOf: [channelId])
+    }
+
+    private func upsert(_ received: Channel, firstRun: Bool) {
+        var channel = received
+        channel.lastMessageId = Snowflake.newest(channel.lastMessageId, channels[channel.id]?.lastMessageId)
         channels[channel.id] = channel
         guard channel.isText else { return }
         if prefs[channel.id] == nil {
@@ -172,24 +226,24 @@ final class AppStore {
             prefs[channel.id] = ChannelPrefs(followed: follow, banner: false, icon: .auto)
         }
         // Point de départ d'un salon suivi : son dernier message (pas d'historique importé).
-        if lastSeen[channel.id] == nil {
-            lastSeen[channel.id] = channel.lastMessageId ?? "0"
-        }
+        cursors.startIfNeeded(channel.id, at: channel.lastMessageId ?? "0")
     }
 
     // MARK: - Messages
 
-    /// Ajoute un message aux non lus. Renvoie vrai s'il est nouveau.
+    /// Ajoute un message aux non lus. Renvoie le message s'il est nouveau, sinon nil.
     @discardableResult
-    private func ingest(_ message: StoredMessage, live: Bool) -> Bool {
-        guard let channel = channels[message.channelId] else { return false }
-        lastSeen[channel.id] = Snowflake.newest(lastSeen[channel.id], message.id)
-        channels[channel.id]?.lastMessageId = Snowflake.newest(channel.lastMessageId, message.id)
-        guard prefs[channel.id]?.followed == true else { return false }
+    private func ingest(_ payload: MessagePayload, live: Bool) -> StoredMessage? {
+        guard let channel = channels[payload.channelId] else { return nil }
+        if live { cursors.received(payload.id, in: channel.id) }
+        channels[channel.id]?.lastMessageId = Snowflake.newest(channel.lastMessageId, payload.id)
+        guard prefs[channel.id]?.followed == true, !payload.isSystem else { return nil }
+
+        let message = payload.stored(guildId: channel.guildId)
         guard message.authorId != botId,
               seenIds.insert(message.id).inserted,
               !unread.contains(where: { $0.id == message.id }),
-              !recentlyRead.contains(where: { $0.id == message.id }) else { return false }
+              !recentlyRead.contains(where: { $0.id == message.id }) else { return nil }
 
         let index = unread.firstIndex { Snowflake.value($0.id) < Snowflake.value(message.id) } ?? unread.endIndex
         unread.insert(message, at: index)
@@ -198,31 +252,67 @@ final class AppStore {
         if live, prefs[channel.id]?.banner == true {
             NotificationManager.shared.post(message: message, channelName: channel.name)
         }
-        return true
+        return message
     }
 
     /// Rattrape les messages arrivés pendant une coupure (veille, réseau, app fermée).
-    func catchUp() {
+    /// `only` : seulement ces salons (nouvel essai) ; nil = tous les salons suivis.
+    func catchUp(only: Set<String>? = nil) {
         catchUpTask?.cancel()
         guard let token else { return }
         let targets = channels.values
-            .filter { $0.isText && prefs[$0.id]?.followed == true }
-            .map { ($0.id, resumePoints[$0.id] ?? lastSeen[$0.id] ?? $0.lastMessageId ?? "0") }
+            .filter { $0.isText && prefs[$0.id]?.followed == true && only?.contains($0.id) ?? true }
+            .map(\.id)
+        for channelId in targets { cursors.beginCatchUp(channelId) }
         let rest = DiscordREST(token: token)
         catchUpTask = Task { [weak self] in
-            for (channelId, after) in targets {
-                guard !Task.isCancelled else { return }
-                guard let messages = try? await rest.messages(channelId: channelId, after: after),
-                      let self else { continue }
-                // Salon rattrapé : la prochaine fois, on partira du dernier message connu.
-                self.resumePoints[channelId] = nil
-                let guildId = self.channels[channelId]?.guildId
-                let added = messages
-                    .map { $0.stored(guildId: guildId) }
-                    .filter { self.ingest($0, live: false) }
-                self.notifyCaughtUp(added, channelId: channelId)
+            var failed: Set<String> = []
+            for channelId in targets {
+                guard let self, !Task.isCancelled else { return }
+                let done = await self.catchUpChannel(channelId, rest: rest)
+                if !done { failed.insert(channelId) }
+            }
+            guard let self, !Task.isCancelled else { return }
+            guard !failed.isEmpty else {
+                self.catchUpFailures = 0
+                return
+            }
+            // Nouvel essai de plus en plus espacé : 30 s, 1 min, 2 min… jusqu'à 15 min.
+            // Déconnecté, inutile : la reconnexion relancera un rattrapage complet.
+            let delay = min(900, 30 * pow(2, Double(self.catchUpFailures)))
+            self.catchUpFailures += 1
+            try? await Task.sleep(nanoseconds: UInt64(delay * 1_000_000_000))
+            guard !Task.isCancelled, self.connection == .connected else { return }
+            self.catchUp(only: failed)
+        }
+    }
+
+    /// Récupère tous les messages manqués d'un salon, page par page. Renvoie faux s'il faut réessayer.
+    private func catchUpChannel(_ channelId: String, rest: DiscordREST) async -> Bool {
+        var added: [StoredMessage] = []
+        defer { notifyCaughtUp(added, channelId: channelId) }
+
+        while let after = cursors.position(of: channelId), cursors.isPending(channelId) {
+            do {
+                let page = try await rest.messages(channelId: channelId, after: after)
+                // Pendant l'attente : nouvelle connexion, salon supprimé, ou suivi modifié
+                guard !Task.isCancelled else { return false }
+                guard cursors.isPending(channelId), cursors.position(of: channelId) == after else { return true }
+
+                added += page.messages.compactMap { ingest($0, live: false) }
+                if let newest = page.messages.last?.id { cursors.fetched(upTo: newest, in: channelId) }
+                scheduleSave()
+                if !page.isFull || cursors.position(of: channelId) == after {
+                    cursors.finishCatchUp(channelId)
+                }
+            } catch DiscordREST.Failure.http(let status) where status == 403 || status == 404 {
+                // Le bot ne peut pas lire l'historique de ce salon : réessayer n'y changerait rien
+                cursors.finishCatchUp(channelId)
+            } catch {
+                return false
             }
         }
+        return true
     }
 
     private func scheduleCatchUp() {
@@ -281,7 +371,9 @@ final class AppStore {
         guard let index = unread.firstIndex(where: { $0.id == message.id }) else { return }
         let removed = unread.remove(at: index)
         if keepVisible { recentlyRead.append(removed) }
-        NotificationManager.shared.remove(messageIds: [message.id])
+        let channelDone = !unread.contains { $0.channelId == message.channelId }
+        NotificationManager.shared.remove(messageIds: [message.id],
+                                          summariesOf: channelDone ? [message.channelId] : [])
         scheduleSave()
     }
 
@@ -295,15 +387,12 @@ final class AppStore {
     }
 
     func markChannelRead(_ channelId: String) {
-        let ids = unread.filter { $0.channelId == channelId }.map(\.id)
-        unread.removeAll { $0.channelId == channelId }
-        recentlyRead.removeAll { $0.channelId == channelId }
-        NotificationManager.shared.remove(messageIds: ids)
+        discardMessages(channelId: channelId)
         scheduleSave()
     }
 
     func markAllRead() {
-        NotificationManager.shared.remove(messageIds: unread.map(\.id))
+        NotificationManager.shared.remove(messageIds: unread.map(\.id), summariesOf: Array(channels.keys))
         unread.removeAll()
         recentlyRead.removeAll()
         scheduleSave()
@@ -322,11 +411,14 @@ final class AppStore {
         current.followed = followed
         prefs[channelId] = current
         if followed {
-            // On repart de maintenant, sans importer l'historique du salon.
-            lastSeen[channelId] = Snowflake.newest(lastSeen[channelId], channels[channelId]?.lastMessageId) ?? "0"
+            // On repart de maintenant, sans importer l'historique du salon (même hors ligne,
+            // quand le dernier message connu date de la connexion précédente).
+            let latest = Snowflake.newest(cursors.position(of: channelId), channels[channelId]?.lastMessageId)
+            let now = Snowflake.id(at: Date())
+            cursors.reset(channelId, to: Snowflake.newest(latest, now) ?? now)
         } else {
-            unread.removeAll { $0.channelId == channelId }
-            recentlyRead.removeAll { $0.channelId == channelId }
+            cursors.finishCatchUp(channelId)
+            discardMessages(channelId: channelId)
         }
         scheduleSave()
     }
@@ -384,7 +476,7 @@ final class AppStore {
 
     func saveNow() {
         let state = PersistedState(guilds: guilds, channels: Array(channels.values), prefs: prefs,
-                                   lastSeen: lastSeen, unread: unread,
+                                   lastSeen: cursors.positions, unread: unread,
                                    botName: botName)
         Persistence.save(state)
     }

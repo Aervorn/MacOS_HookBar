@@ -65,6 +65,55 @@ struct SnowflakeTests {
         #expect(Snowflake.newest("100", "200") == "200")
         #expect(Snowflake.newest(nil, "5") == "5")
     }
+
+    @Test func idFromDate() {
+        let date = Date(timeIntervalSince1970: 1_790_000_000)
+        #expect(abs(Snowflake.date(Snowflake.id(at: date)).timeIntervalSince(date)) < 0.01)
+        #expect(Snowflake.id(at: Date(timeIntervalSince1970: 0)) == "0")
+    }
+}
+
+@Suite("Rattrapage des messages manqués")
+struct CatchUpCursorsTests {
+    @Test func liveMessageMovesPosition() {
+        var cursors = CatchUpCursors(positions: ["a": "100"])
+        cursors.received("150", in: "a")
+        #expect(cursors.position(of: "a") == "150")
+    }
+
+    /// Un message reçu en direct pendant le rattrapage ne fait pas sauter ceux qui manquent encore.
+    @Test func liveMessageWaitsForCatchUp() {
+        var cursors = CatchUpCursors(positions: ["a": "100"])
+        cursors.connectionOpened(followed: ["a"])
+        cursors.received("900", in: "a")
+        cursors.fetched(upTo: "200", in: "a")
+        #expect(cursors.position(of: "a") == "200")
+        cursors.fetched(upTo: "300", in: "a")
+        cursors.finishCatchUp("a")
+        #expect(cursors.position(of: "a") == "900")
+        #expect(!cursors.isPending("a"))
+    }
+
+    /// Nouvelle coupure avant la fin : on repart de la dernière page récupérée, pas du message en direct.
+    @Test func reconnectionKeepsGap() {
+        var cursors = CatchUpCursors(positions: ["a": "100"])
+        cursors.connectionOpened(followed: ["a"])
+        cursors.received("900", in: "a")
+        cursors.fetched(upTo: "200", in: "a")
+        cursors.connectionOpened(followed: ["a"])
+        cursors.finishCatchUp("a")
+        #expect(cursors.position(of: "a") == "200")
+    }
+
+    /// Suivre un salon repart de maintenant, sans reprendre un ancien point.
+    @Test func followingStartsFresh() {
+        var cursors = CatchUpCursors(positions: ["a": "100"])
+        cursors.connectionOpened(followed: ["a"])
+        cursors.reset("a", to: "500")
+        #expect(!cursors.isPending("a"))
+        cursors.beginCatchUp("a")
+        #expect(cursors.position(of: "a") == "500")
+    }
 }
 
 @Suite("Messages Discord")
@@ -106,5 +155,24 @@ struct MessageDecodingTests {
         let updated = update.update(original)
         #expect(updated.content == "Bonjour")
         #expect(updated.embeds.first?.title == "Aperçu")
+    }
+
+    @Test func unreadableMessageIsSkipped() throws {
+        let json = """
+        [{"id":"1","channel_id":"42","content":"A"},{"id":2},{"id":"3","channel_id":"42","content":"B"}]
+        """
+        let list = try JSONDecoder.discord.decode(LossyList<MessagePayload>.self, from: Data(json.utf8))
+        #expect(list.elements.map(\.id) == ["1", "3"])
+        #expect(list.receivedCount == 3)
+    }
+
+    @Test func systemMessages() throws {
+        func isSystem(_ type: Int) throws -> Bool {
+            let json = #"{"id":"1","channel_id":"42","type":\#(type)}"#
+            return try JSONDecoder.discord.decode(MessagePayload.self, from: Data(json.utf8)).isSystem
+        }
+        #expect(try !isSystem(0))
+        #expect(try !isSystem(19))
+        #expect(try isSystem(7))
     }
 }
