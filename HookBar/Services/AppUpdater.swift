@@ -2,13 +2,17 @@ import AppKit
 import Combine
 import Foundation
 import Observation
+import OSLog
 import Sparkle
+
+private let updateLog = Logger(subsystem: "io.github.aervorn.hookbar", category: "mises-a-jour")
 
 /// Mises à jour par Sparkle, avec le même comportement et les mêmes textes que les autres apps Aervorn
 /// (la référence est la section « Mises à jour » de DESIGN.md, dans aervorn-ui).
 ///
-/// Recherche à chaque lancement, puis toutes les 24 h (`SUScheduledCheckInterval`). Une version trouvée
-/// est seulement signalée dans l'app : la fenêtre de Sparkle ne s'ouvre qu'à la demande.
+/// Recherche à chaque lancement, puis toutes les 24 h (`SUScheduledCheckInterval`), avec un nouvel essai
+/// une heure après un échec (Sparkle seul attendrait 24 h). Une version trouvée est seulement signalée
+/// dans l'app : la fenêtre de Sparkle ne s'ouvre qu'à la demande.
 ///
 /// Le flux des versions (`appcast.xml`, à la racine du dépôt) est indiqué par `SUFeedURL` ;
 /// chaque DMG est signé avec la clé EdDSA dont la partie publique est `SUPublicEDKey`
@@ -34,6 +38,9 @@ final class AppUpdater {
     /// Sparkle ne retient pas son délégué : c'est à nous de le garder.
     @ObservationIgnored private let delegate: UpdaterDelegate
     @ObservationIgnored private var cancellables: Set<AnyCancellable> = []
+    /// Nouvel essai prévu après une recherche qui a échoué.
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    private static let retryDelay: Duration = .seconds(3600)
 
     static var isEnabledByDefault: Bool {
         #if DEBUG
@@ -55,6 +62,7 @@ final class AppUpdater {
         self.controller = controller
         automaticallyChecksForUpdates = controller?.updater.automaticallyChecksForUpdates ?? false
         delegate.onAvailableVersion = { [weak self] version in self?.availableVersion = version }
+        delegate.onCycleFinished = { [weak self] error in self?.cycleFinished(error: error) }
 
         guard let updater = controller?.updater else { return }
         updater.publisher(for: \.canCheckForUpdates)
@@ -70,9 +78,24 @@ final class AppUpdater {
             }
             .store(in: &cancellables)
 
-        // Tout de suite après le démarrage, et seulement là : Sparkle n'a pas encore lancé son propre cycle.
+        // Tout de suite après le démarrage : Sparkle n'a pas encore lancé son propre cycle.
         // Il le reprend à la fin de cette recherche, avec la suivante 24 h plus tard.
         if automaticallyChecksForUpdates { updater.checkForUpdatesInBackground() }
+    }
+
+    /// Fin d'une recherche, automatique ou non. Après un échec, on en relance une au bout d'une heure
+    /// (veille du Mac comprise) ; après une réussite, l'essai prévu n'a plus lieu d'être.
+    private func cycleFinished(error: Error?) {
+        retryTask?.cancel()
+        retryTask = nil
+        guard let error else { return }
+        updateLog.notice("Recherche échouée, nouvel essai dans une heure : \(error.localizedDescription, privacy: .public)")
+        retryTask = Task { [weak self] in
+            try? await Task.sleep(for: Self.retryDelay)
+            guard !Task.isCancelled, let self, self.automaticallyChecksForUpdates,
+                  let updater = self.controller?.updater, !updater.sessionInProgress else { return }
+            updater.checkForUpdatesInBackground()
+        }
     }
 
     var currentVersion: String {
@@ -93,6 +116,8 @@ final class AppUpdater {
 private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUserDriverDelegate {
     /// Version à signaler, ou nil s'il n'y a plus rien à signaler.
     var onAvailableVersion: ((String?) -> Void)?
+    /// Fin d'une recherche, avec l'erreur si elle a échoué.
+    var onCycleFinished: ((Error?) -> Void)?
 
     // MARK: SPUStandardUserDriverDelegate (toujours appelé sur le fil principal)
 
@@ -127,5 +152,14 @@ private final class UpdaterDelegate: NSObject, SPUUpdaterDelegate, SPUStandardUs
     /// Une recherche qui échoue ne passe pas par ici : la version reste signalée.
     func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
         onAvailableVersion?(nil)
+    }
+
+    @objc(updater:didFinishUpdateCycleForUpdateCheck:error:)
+    func updater(_ updater: SPUUpdater, didFinishUpdateCycleFor updateCheck: SPUUpdateCheck, error: Error?) {
+        // Pour Sparkle, « aucune mise à jour » et une installation annulée sont aussi des erreurs
+        let notFailures = [SUError.noUpdateError, .installationCanceledError, .installationAuthorizeLaterError]
+            .map { Int($0.rawValue) }
+        let failure = (error as NSError?).flatMap { notFailures.contains($0.code) ? nil : $0 }
+        onCycleFinished?(failure)
     }
 }

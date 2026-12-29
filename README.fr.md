@@ -147,9 +147,12 @@ HookBar ne collecte rien et n'envoie rien sur toi : pas de compte, pas de statis
 
 ## 🔄 Mises à jour
 
-HookBar se met à jour toute seule : elle cherche une nouvelle version à chaque lancement, puis toutes les 24 heures. Aucune fenêtre ne s'ouvre toute seule : quand une version est trouvée, un point apparaît sur le bouton **⚙** de la fenêtre, et son menu affiche **Mise à jour x.y.z**. Clique dessus pour lire les notes de version et installer la mise à jour. Pour chercher tout de suite, utilise **⚙ › Rechercher les mises à jour…**. Rien ne s'installe sans ton accord : les mises à jour sont signées, et HookBar refuse tout fichier qui n'a pas été signé par l'auteur. La recherche automatique se désactive dans **Réglages › Mises à jour**. Les messages non lus, les réglages et le jeton sont conservés.
+HookBar se met à jour toute seule : elle cherche une nouvelle version à chaque lancement, puis toutes les 24 heures (ou une heure plus tard si la recherche a échoué). Aucune fenêtre ne s'ouvre toute seule : quand une version est trouvée, un point apparaît sur le bouton **⚙** de la fenêtre, et son menu affiche **Mise à jour x.y.z**. Clique dessus pour lire les notes de version et installer la mise à jour. Pour chercher tout de suite, utilise **⚙ › Rechercher les mises à jour…**. Rien ne s'installe sans ton accord : les mises à jour sont signées, et HookBar refuse tout fichier qui n'a pas été signé par l'auteur. La recherche automatique se désactive dans **Réglages › Mises à jour**. Les messages non lus, les réglages et le jeton sont conservés.
 
 ## 📝 Historique des versions
+
+### 0.2.4
+- Si une recherche de mise à jour échoue, par exemple quand le Mac n'est pas encore connecté à l'ouverture de session, HookBar réessaie au bout d'une heure au lieu de 24.
 
 ### 0.2.3
 - **Mises à jour plus discrètes** : HookBar cherche à chaque lancement, puis toutes les 24 heures, et aucune fenêtre ne s'ouvre toute seule. Un point sur le bouton **⚙** et **Mise à jour x.y.z** dans son menu signalent une nouvelle version.
