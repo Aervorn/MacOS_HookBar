@@ -4,20 +4,14 @@
     <title>HookBar</title>
     <link>https://github.com/Aervorn/MacOS_HookBar</link>
     <item>
-      <title>HookBar 0.2.3</title>
-      <pubDate>Tue, 29 Dec 2026 19:36:42 +0000</pubDate>
-      <sparkle:version>5</sparkle:version>
-      <sparkle:shortVersionString>0.2.3</sparkle:shortVersionString>
+      <title>HookBar 0.2.4</title>
+      <pubDate>Tue, 29 Dec 2026 20:00:34 +0000</pubDate>
+      <sparkle:version>6</sparkle:version>
+      <sparkle:shortVersionString>0.2.4</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<ul><li><b>Quieter updates</b>: HookBar checks each time it opens, then every 24 hours, and no window opens by itself. A dot on the <b>⚙</b> button and <b>Update x.y.z</b> in its menu tell you when a version is available.</li>
-<li>The <b>Updates</b> section of Settings shows the date of the last check.</li>
-<li>Updates are never installed without asking: the automatic installation option is gone from the update window.</li>
-<li>Fix: the bot token could be lost if the keychain refused to save a new one. The old token is now kept, and the error is shown in Settings.</li></ul>]]></description>
-      <description xml:lang="fr"><![CDATA[<ul><li><b>Mises à jour plus discrètes</b> : HookBar cherche à chaque lancement, puis toutes les 24 heures, et aucune fenêtre ne s'ouvre toute seule. Un point sur le bouton <b>⚙</b> et <b>Mise à jour x.y.z</b> dans son menu signalent une nouvelle version.</li>
-<li>La section <b>Mises à jour</b> des Réglages indique la date de la dernière recherche.</li>
-<li>Aucune mise à jour ne s'installe sans demander : l'option d'installation automatique a disparu de la fenêtre de mise à jour.</li>
-<li>Correction : le jeton du bot pouvait être perdu si le trousseau refusait d'en enregistrer un nouveau. L'ancien est maintenant gardé, et l'erreur s'affiche dans les Réglages.</li></ul>]]></description>
-      <enclosure url="https://github.com/Aervorn/MacOS_HookBar/releases/download/v0.2.3/HookBar-0.2.3.dmg" type="application/octet-stream" sparkle:edSignature="ikxvsMWv8BeTHBrYiqTyXSXPoFwaw6d97/u8zKSSpr3WH1pt1ZkW6K18WnWLzTG01AjVPq9vuEA/bLy1jmF1BQ==" length="3501669" />
+      <description><![CDATA[<ul><li>If an update check fails, for example when the Mac isn't online yet at login, HookBar tries again after an hour instead of 24.</li></ul>]]></description>
+      <description xml:lang="fr"><![CDATA[<ul><li>Si une recherche de mise à jour échoue, par exemple quand le Mac n'est pas encore connecté à l'ouverture de session, HookBar réessaie au bout d'une heure au lieu de 24.</li></ul>]]></description>
+      <enclosure url="https://github.com/Aervorn/MacOS_HookBar/releases/download/v0.2.4/HookBar-0.2.4.dmg" type="application/octet-stream" sparkle:edSignature="DZt0mbmmJHtMbnLXOPgNfpyjx77ZYG0j2Hk7t9AdA4IF4sSKQIfZMprY8XRtobhfQg6dYEf64liW647F0Ay1AQ==" length="3508171" />
     </item>
   </channel>
 </rss>
