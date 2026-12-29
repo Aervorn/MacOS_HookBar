@@ -431,6 +431,16 @@
         }
       }
     },
+    "Impossible de lire le jeton dans le trousseau : %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the token from the keychain: %@"
+          }
+        }
+      }
+    },
     "Initiale": {
       "localizations": {
         "en": {
@@ -487,6 +497,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The token stays in your Mac's keychain. In the Bot tab of the Developer Portal, turn on “Message Content Intent” and invite the bot to your server."
+          }
+        }
+      }
+    },
+    "Le trousseau a refusé la modification, rien n'a changé : %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The keychain refused the change, nothing was modified: %@"
           }
         }
       }

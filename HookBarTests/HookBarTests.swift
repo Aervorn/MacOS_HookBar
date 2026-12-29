@@ -1,4 +1,5 @@
 import Foundation
+import Security
 import Testing
 
 /// Extrait du catalogue selfh.st, suffisant pour les salons du homelab.
@@ -174,5 +175,75 @@ struct MessageDecodingTests {
         #expect(try !isSystem(0))
         #expect(try !isSystem(19))
         #expect(try isSystem(7))
+    }
+}
+
+@Suite("Enregistrement du jeton")
+struct SecretWriterTests {
+    /// Trousseau en mémoire, qui peut refuser toute écriture.
+    private final class FakeKeychain {
+        var stored: String?
+        var refusal: OSStatus?
+
+        init(stored: String?, refusal: OSStatus? = nil) {
+            self.stored = stored
+            self.refusal = refusal
+        }
+
+        var writer: SecretWriter {
+            SecretWriter(
+                update: { data in
+                    guard self.stored != nil else { return errSecItemNotFound }
+                    return self.write(String(decoding: data, as: UTF8.self))
+                },
+                add: { data in
+                    guard self.stored == nil else { return errSecDuplicateItem }
+                    return self.write(String(decoding: data, as: UTF8.self))
+                },
+                delete: { self.stored == nil ? errSecItemNotFound : self.write(nil) }
+            )
+        }
+
+        private func write(_ value: String?) -> OSStatus {
+            if let refusal { return refusal }
+            stored = value
+            return errSecSuccess
+        }
+    }
+
+    @Test func savesFirstToken() throws {
+        let keychain = FakeKeychain(stored: nil)
+        try keychain.writer.save("  nouveau\n")
+        #expect(keychain.stored == "nouveau")
+    }
+
+    @Test func replacesToken() throws {
+        let keychain = FakeKeychain(stored: "ancien")
+        try keychain.writer.save("nouveau")
+        #expect(keychain.stored == "nouveau")
+    }
+
+    @Test func failureKeepsOldToken() {
+        let keychain = FakeKeychain(stored: "ancien", refusal: errSecAuthFailed)
+        #expect(throws: KeychainFailure(status: errSecAuthFailed)) { try keychain.writer.save("nouveau") }
+        #expect(keychain.stored == "ancien")
+    }
+
+    @Test func failedFirstSaveIsReported() {
+        let keychain = FakeKeychain(stored: nil, refusal: errSecInteractionNotAllowed)
+        #expect(throws: KeychainFailure(status: errSecInteractionNotAllowed)) { try keychain.writer.save("nouveau") }
+    }
+
+    @Test func emptyValueErases() throws {
+        let keychain = FakeKeychain(stored: "ancien")
+        try keychain.writer.save("  ")
+        #expect(keychain.stored == nil)
+        try keychain.writer.save("")
+    }
+
+    @Test func failedEraseIsReported() {
+        let keychain = FakeKeychain(stored: "ancien", refusal: errSecAuthFailed)
+        #expect(throws: KeychainFailure(status: errSecAuthFailed)) { try keychain.writer.save("") }
+        #expect(keychain.stored == "ancien")
     }
 }

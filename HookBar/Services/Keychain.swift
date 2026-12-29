@@ -15,52 +15,45 @@ enum Keychain {
     /// Ancien nom de l'app (Discordify, version de développement).
     private static let legacyService = "io.github.aervorn.discordify"
 
-    static func read(_ account: String) -> String? {
-        if let value = read(account, service: service) { return value }
+    /// Renvoie nil si rien n'est enregistré ; lève `KeychainFailure` si le trousseau refuse la lecture.
+    static func read(_ account: String) throws -> String? {
+        if let value = try read(account, service: service) { return value }
         // Jeton enregistré sous l'ancien nom : on le reprend sous le nouveau.
-        guard let legacy = read(account, service: legacyService) else { return nil }
-        save(legacy, account: account)
+        guard let legacy = try read(account, service: legacyService) else { return nil }
+        // Pas grave si la copie échoue : l'original reste en place, on réessaiera au prochain lancement.
+        try? save(legacy, account: account)
         return legacy
     }
 
-    private static func read(_ account: String, service: String) -> String? {
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecReturnData as String: true,
-            kSecMatchLimit as String: kSecMatchLimitOne,
-        ]
-        var item: CFTypeRef?
-        guard SecItemCopyMatching(query as CFDictionary, &item) == errSecSuccess,
-              let data = item as? Data else { return nil }
+    private static func read(_ account: String, service: String) throws -> String? {
+        var query = item(account, service: service)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { return nil }
+        guard status == errSecSuccess else { throw KeychainFailure(status: status) }
+        guard let data = result as? Data else { return nil }
         let value = String(data: data, encoding: .utf8)
         return value?.isEmpty == true ? nil : value
     }
 
-    /// Enregistre la valeur, ou l'efface si elle est vide.
-    @discardableResult
-    static func save(_ value: String, account: String) -> Bool {
-        delete(account)
-        let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { return true }
-        let query: [String: Any] = [
-            kSecClass as String: kSecClassGenericPassword,
-            kSecAttrService as String: service,
-            kSecAttrAccount as String: account,
-            kSecValueData as String: Data(trimmed.utf8),
-        ]
-        return SecItemAdd(query as CFDictionary, nil) == errSecSuccess
+    /// Enregistre la valeur, ou l'efface si elle est vide. En cas d'échec, l'ancienne valeur est gardée.
+    static func save(_ value: String, account: String) throws {
+        let query = item(account, service: service)
+        let writer = SecretWriter(
+            update: { SecItemUpdate(query as CFDictionary, [kSecValueData as String: $0] as CFDictionary) },
+            add: { SecItemAdd(query.merging([kSecValueData as String: $0]) { $1 } as CFDictionary, nil) },
+            delete: { SecItemDelete(query as CFDictionary) }
+        )
+        try writer.save(value)
     }
 
-    @discardableResult
-    static func delete(_ account: String) -> Bool {
-        let query: [String: Any] = [
+    private static func item(_ account: String, service: String) -> [String: Any] {
+        [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
             kSecAttrAccount as String: account,
         ]
-        let status = SecItemDelete(query as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
     }
 }

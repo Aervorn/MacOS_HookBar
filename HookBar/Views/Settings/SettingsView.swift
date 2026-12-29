@@ -11,6 +11,10 @@ struct SettingsView: View {
     @Environment(AppUpdater.self) private var updater
 
     @State private var token = ""
+    /// Échec du trousseau à afficher sous le jeton.
+    @State private var tokenError: LocalizedStringResource?
+    /// Le trousseau a refusé la lecture : le champ est vide alors qu'un jeton est peut-être enregistré.
+    @State private var tokenUnreadable = false
     @State private var pickingIcon: Channel?
 
     var body: some View {
@@ -87,9 +91,7 @@ struct SettingsView: View {
                 .environment(store)
                 .environment(icons)
         }
-        .onAppear {
-            token = Keychain.read(Keychain.Account.botToken) ?? ""
-        }
+        .onAppear { loadToken() }
     }
 
     // MARK: - Apparence
@@ -152,15 +154,51 @@ struct SettingsView: View {
 
     // MARK: - Bot
 
+    private func loadToken() {
+        do {
+            token = try Keychain.read(Keychain.Account.botToken) ?? ""
+            tokenUnreadable = false
+            tokenError = nil
+        } catch {
+            token = ""
+            tokenUnreadable = true
+            tokenError = "Impossible de lire le jeton dans le trousseau : \(error.localizedDescription)"
+        }
+    }
+
+    /// Un champ vide efface le jeton : seulement s'il y en a un, et si on a pu l'afficher.
+    private var canSaveToken: Bool {
+        !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || (store.hasToken && !tokenUnreadable)
+    }
+
+    private func saveToken() {
+        guard canSaveToken else { return }
+        do {
+            try store.updateToken(token)
+            tokenUnreadable = false
+            tokenError = nil
+        } catch {
+            tokenError = "Le trousseau a refusé la modification, rien n'a changé : \(error.localizedDescription)"
+        }
+    }
+
     private var botSection: some View {
         Section {
             SecureField("Jeton du bot", text: $token, prompt: Text("Colle le jeton de ton bot"))
-                .onSubmit { store.updateToken(token) }
+                .onSubmit { saveToken() }
+            if let tokenError {
+                Label {
+                    Text(tokenError)
+                } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                .font(.callout)
+            }
             HStack {
                 connectionStatus
                 Spacer()
-                Button("Enregistrer et se connecter") { store.updateToken(token) }
-                    .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty && !store.hasToken)
+                Button("Enregistrer et se connecter") { saveToken() }
+                    .disabled(!canSaveToken)
             }
         } header: {
             Text("Bot Discord")

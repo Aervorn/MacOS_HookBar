@@ -84,16 +84,17 @@ final class AppStore {
     /// Lit le jeton dans le trousseau et se connecte. Le trousseau peut refuser l'accès au lancement
     /// (session à peine ouverte, autorisation refusée) : Actualiser et la sortie de veille réessaient.
     private func connectWithSavedToken() {
-        token = Keychain.read(Keychain.Account.botToken)
+        token = try? Keychain.read(Keychain.Account.botToken)
         if let token { gateway.connect(token: token) }
     }
 
     var hasToken: Bool { token != nil }
 
     /// Enregistre le jeton (trousseau) et se reconnecte avec lui.
-    func updateToken(_ newToken: String) {
+    /// Si le trousseau refuse, rien ne change : l'ancien jeton reste enregistré et utilisé.
+    func updateToken(_ newToken: String) throws {
         let trimmed = newToken.trimmingCharacters(in: .whitespacesAndNewlines)
-        Keychain.save(trimmed, account: Keychain.Account.botToken)
+        try Keychain.save(trimmed, account: Keychain.Account.botToken)
         token = trimmed.isEmpty ? nil : trimmed
         if let token {
             gateway.connect(token: token)
