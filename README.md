@@ -151,6 +151,12 @@ HookBar updates itself: it checks for a new version each time it opens, then eve
 
 ## 📝 Changelog
 
+### 0.2.3
+- **Quieter updates**: HookBar checks each time it opens, then every 24 hours, and no window opens by itself. A dot on the **⚙** button and **Update x.y.z** in its menu tell you when a version is available.
+- The **Updates** section of Settings shows the date of the last check.
+- Updates are never installed without asking: the automatic installation option is gone from the update window.
+- Fix: the bot token could be lost if the keychain refused to save a new one. The old token is now kept, and the error is shown in Settings.
+
 ### 0.2.2
 - **Complete catch-up**: after being offline, HookBar fetches every missed message, with no more limit of 100 per channel, and tries again if it fails.
 - Fix: messages could be lost if a new one arrived during the catch-up, and old messages imported when you started following a channel.

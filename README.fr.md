@@ -151,6 +151,12 @@ HookBar se met à jour toute seule : elle cherche une nouvelle version à chaque
 
 ## 📝 Historique des versions
 
+### 0.2.3
+- **Mises à jour plus discrètes** : HookBar cherche à chaque lancement, puis toutes les 24 heures, et aucune fenêtre ne s'ouvre toute seule. Un point sur le bouton **⚙** et **Mise à jour x.y.z** dans son menu signalent une nouvelle version.
+- La section **Mises à jour** des Réglages indique la date de la dernière recherche.
+- Aucune mise à jour ne s'installe sans demander : l'option d'installation automatique a disparu de la fenêtre de mise à jour.
+- Correction : le jeton du bot pouvait être perdu si le trousseau refusait d'en enregistrer un nouveau. L'ancien est maintenant gardé, et l'erreur s'affiche dans les Réglages.
+
 ### 0.2.2
 - **Rattrapage complet** : après une coupure, HookBar récupère tous les messages manqués, sans limite de 100 par salon, et réessaie en cas d'échec.
 - Correction : des messages pouvaient être perdus si un nouveau message arrivait pendant le rattrapage, et d'anciens messages importés en commençant à suivre un salon.
