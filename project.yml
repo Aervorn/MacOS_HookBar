@@ -46,6 +46,8 @@ targets:
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
         SUAutomaticallyUpdate: false
+        # Pas d'installation sans accord : retire la case de la fenêtre de Sparkle, et annule ce choix s'il a été fait
+        SUAllowsAutomaticUpdates: false
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: io.github.aervorn.hookbar

@@ -111,6 +111,16 @@
         }
       }
     },
+    "Aucune recherche pour l'instant.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not checked yet."
+          }
+        }
+      }
+    },
     "Automatique": {
       "localizations": {
         "en": {
@@ -281,6 +291,16 @@
         }
       }
     },
+    "Dernière recherche : %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last checked: %@"
+          }
+        }
+      }
+    },
     "Discord a refusé le jeton du bot. Vérifie-le dans les Réglages.": {
       "localizations": {
         "en": {
@@ -321,6 +341,16 @@
         }
       }
     },
+    "Désactivées en développement.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled in development builds."
+          }
+        }
+      }
+    },
     "English": {
       "localizations": {
         "en": {
@@ -347,6 +377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Français"
+          }
+        }
+      }
+    },
+    "HookBar cherche une nouvelle version à chaque lancement, puis toutes les 24 heures. Rien ne s'installe sans ton accord, et la signature de chaque mise à jour est vérifiée avant l'installation.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "HookBar checks for a new version each time it opens, then every 24 hours. Nothing is installed without your consent, and the signature of each update is verified before it is installed."
           }
         }
       }
@@ -461,16 +501,6 @@
         }
       }
     },
-    "Les mises à jour automatiques sont désactivées dans les versions de développement.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Automatic updates are turned off in development builds."
-          }
-        }
-      }
-    },
     "Les salons de ton serveur apparaîtront ici une fois le bot connecté.": {
       "localizations": {
         "en": {
@@ -527,6 +557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Messages:"
+          }
+        }
+      }
+    },
+    "Mise à jour %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update %@"
           }
         }
       }
@@ -611,12 +651,12 @@
         }
       }
     },
-    "Rechercher automatiquement chaque jour": {
+    "Rechercher automatiquement les mises à jour": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check automatically every day"
+            "value": "Check for updates automatically"
           }
         }
       }
@@ -627,6 +667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Check for Updates…"
+          }
+        }
+      }
+    },
+    "Rechercher maintenant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check now"
           }
         }
       }
@@ -801,12 +851,12 @@
         }
       }
     },
-    "Version installée": {
+    "Version %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installed version"
+            "value": "Version %@"
           }
         }
       }
@@ -817,6 +867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clear icon cache"
+          }
+        }
+      }
+    },
+    "Voir la mise à jour": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show update"
           }
         }
       }

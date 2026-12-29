@@ -147,7 +147,7 @@ HookBar collects nothing and sends nothing about you: no account, no analytics, 
 
 ## 🔄 Updating
 
-HookBar updates itself: it checks for a new version once a day and offers to install it, with its release notes (or use **⚙ › Check for Updates…** in the window). Updates are signed, and HookBar refuses any file that wasn't signed by the author. Automatic checking can be turned off in **Settings › Updates**. Your unread messages, settings and token are kept.
+HookBar updates itself: it checks for a new version each time it opens, then every 24 hours. No window opens by itself: when a version is found, a dot appears on the **⚙** button in the window, and its menu shows **Update x.y.z**. Click it to read the release notes and install the update. To check right away, use **⚙ › Check for Updates…**. Nothing is installed without your consent: updates are signed, and HookBar refuses any file that wasn't signed by the author. Automatic checking can be turned off in **Settings › Updates**. Your unread messages, settings and token are kept.
 
 ## 📝 Changelog
 

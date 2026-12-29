@@ -70,25 +70,7 @@ struct SettingsView: View {
                 }
             }
 
-            Section("Mises à jour") {
-                LabeledContent("Version installée") {
-                    Text(verbatim: updater.currentVersion)
-                        .foregroundStyle(.secondary)
-                        .textSelection(.enabled)
-                }
-                if updater.isEnabled {
-                    Toggle("Rechercher automatiquement chaque jour", isOn: Binding(
-                        get: { updater.automaticallyChecksForUpdates },
-                        set: { updater.automaticallyChecksForUpdates = $0 }
-                    ))
-                    Button("Rechercher les mises à jour…") { updater.checkForUpdates() }
-                        .disabled(!updater.canCheckForUpdates)
-                } else {
-                    Text("Les mises à jour automatiques sont désactivées dans les versions de développement.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                }
-            }
+            updatesSection
 
             Section("Données") {
                 HStack {
@@ -125,6 +107,47 @@ struct SettingsView: View {
                     | byte(srgb.blueComponent)
             }
         )
+    }
+
+    // MARK: - Mises à jour
+
+    /// Mêmes éléments, même ordre et mêmes textes que le panneau `UpdateSettings` d'aervorn-ui.
+    private var updatesSection: some View {
+        Section("Mises à jour") {
+            LabeledContent {
+                Group {
+                    if updater.availableVersion != nil {
+                        Button("Voir la mise à jour") { updater.checkForUpdates() }
+                            .buttonStyle(.borderedProminent)
+                    } else {
+                        Button("Rechercher maintenant") { updater.checkForUpdates() }
+                    }
+                }
+                .disabled(!updater.canCheckForUpdates)
+            } label: {
+                Text("Version \(updater.currentVersion)")
+                    .textSelection(.enabled)
+            }
+            Toggle("Rechercher automatiquement les mises à jour", isOn: Binding(
+                get: { updater.automaticallyChecksForUpdates },
+                set: { updater.automaticallyChecksForUpdates = $0 }
+            ))
+            .disabled(!updater.isEnabled)
+            Group {
+                if let date = updater.lastCheck {
+                    Text("Dernière recherche : \(date.formatted(date: .abbreviated, time: .shortened))")
+                } else {
+                    Text("Aucune recherche pour l'instant.")
+                }
+                if updater.isEnabled {
+                    Text("HookBar cherche une nouvelle version à chaque lancement, puis toutes les 24 heures. Rien ne s'installe sans ton accord, et la signature de chaque mise à jour est vérifiée avant l'installation.")
+                } else {
+                    Text("Désactivées en développement.")
+                }
+            }
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
     }
 
     // MARK: - Bot

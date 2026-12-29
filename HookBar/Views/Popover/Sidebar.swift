@@ -48,8 +48,14 @@ struct Sidebar: View {
                     .keyboardShortcut(",")
                 Button("À propos de HookBar") { bringToFront(openWindow, id: AboutView.windowID) }
                 if updater.isEnabled {
-                    Button("Rechercher les mises à jour…") { updater.checkForUpdates() }
-                        .disabled(!updater.canCheckForUpdates)
+                    Group {
+                        if let version = updater.availableVersion {
+                            Button("Mise à jour \(version)") { updater.checkForUpdates() }
+                        } else {
+                            Button("Rechercher les mises à jour…") { updater.checkForUpdates() }
+                        }
+                    }
+                    .disabled(!updater.canCheckForUpdates)
                 }
                 Divider()
                 Button("Quitter HookBar") { NSApp.terminate(nil) }
@@ -62,6 +68,18 @@ struct Sidebar: View {
             .menuIndicator(.hidden)
             .fixedSize()
             .frame(width: 36, height: 32)
+            // Point « mise à jour disponible », posé sur le menu : dans son étiquette, macOS ne le dessinerait pas
+            .overlay(alignment: .topTrailing) {
+                if updater.availableVersion != nil {
+                    Circle()
+                        .fill(Color.accentColor)
+                        .frame(width: 7, height: 7)
+                        .padding(4)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+            .accessibilityValue(updater.availableVersion.map { Text("Mise à jour \($0)") } ?? Text(verbatim: ""))
             .help(Text("Réglages"))
         }
         .padding(.vertical, 8)

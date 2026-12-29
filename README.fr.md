@@ -147,7 +147,7 @@ HookBar ne collecte rien et n'envoie rien sur toi : pas de compte, pas de statis
 
 ## 🔄 Mises à jour
 
-HookBar se met à jour toute seule : elle cherche une nouvelle version une fois par jour et propose de l'installer, avec ses notes de version (ou **⚙ › Rechercher les mises à jour…** dans la fenêtre). Les mises à jour sont signées, et HookBar refuse tout fichier qui n'a pas été signé par l'auteur. La recherche automatique se désactive dans **Réglages › Mises à jour**. Les messages non lus, les réglages et le jeton sont conservés.
+HookBar se met à jour toute seule : elle cherche une nouvelle version à chaque lancement, puis toutes les 24 heures. Aucune fenêtre ne s'ouvre toute seule : quand une version est trouvée, un point apparaît sur le bouton **⚙** de la fenêtre, et son menu affiche **Mise à jour x.y.z**. Clique dessus pour lire les notes de version et installer la mise à jour. Pour chercher tout de suite, utilise **⚙ › Rechercher les mises à jour…**. Rien ne s'installe sans ton accord : les mises à jour sont signées, et HookBar refuse tout fichier qui n'a pas été signé par l'auteur. La recherche automatique se désactive dans **Réglages › Mises à jour**. Les messages non lus, les réglages et le jeton sont conservés.
 
 ## 📝 Historique des versions
 
